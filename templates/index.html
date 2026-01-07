@@ -1,0 +1,769 @@
+<!doctype html>
+<html lang="tr">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Akıllı Görev Yönetimi — Analiz (Düzeltilmiş)</title>
+
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --bg: #041526;
+            --muted: #9aa7bf;
+            --accent: #8b5cf6;
+            --accent-2: #06b6d4;
+            --danger: #ef4444;
+            --warn: #f59e0b;
+            --ok: #10b981;
+            --glass: rgba(255, 255, 255, 0.03);
+            --radius: 12px;
+            --card: linear-gradient(180deg, rgba(255, 255, 255, 0.02), rgba(255, 255, 255, 0.01));
+            --shadow: 0 12px 30px rgba(2, 6, 23, 0.6);
+        }
+
+        * {
+            box-sizing: border-box
+        }
+
+        body {
+            margin: 0;
+            background: linear-gradient(180deg, #041526, #061827);
+            color: #e6eef8;
+            font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, Arial;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+            padding: 22px;
+        }
+
+        .app {
+            max-width: 1100px;
+            margin: 0 auto;
+        }
+
+        header.top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+
+        .brand {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+        }
+
+        .logo {
+            width: 48px;
+            height: 48px;
+            border-radius: 10px;
+            background: linear-gradient(135deg, var(--accent), var(--accent-2));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 800;
+            color: #fff;
+        }
+
+        h1 {
+            margin: 0;
+            font-size: 18px;
+        }
+
+        .controls {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .btn {
+            background: linear-gradient(180deg, var(--accent), #5b21b6);
+            color: white;
+            padding: 8px 12px;
+            border-radius: 10px;
+            border: 0;
+            cursor: pointer;
+            font-weight: 700;
+            box-shadow: 0 8px 22px rgba(124, 58, 237, 0.12);
+        }
+
+        .btn.ghost {
+            background: transparent;
+            border: 1px solid rgba(255, 255, 255, 0.04);
+            color: var(--muted);
+        }
+
+        .btn.warn {
+            background: linear-gradient(180deg, #f59e0b, #d97706);
+        }
+
+        .btn.success {
+            background: linear-gradient(180deg, #10b981, #059669);
+        }
+
+        .layout {
+            display: grid;
+            grid-template-columns: 1fr 420px;
+            gap: 18px;
+        }
+
+        @media (max-width:1000px) {
+            .layout {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .panel {
+            background: var(--card);
+            border-radius: var(--radius);
+            padding: 14px;
+            border: 1px solid rgba(255, 255, 255, 0.03);
+            box-shadow: var(--shadow);
+        }
+
+        /* left: task list */
+        .task-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-top: 8px;
+        }
+
+        .task-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            padding: 12px;
+            border-radius: 10px;
+            background: linear-gradient(180deg, rgba(255, 255, 255, 0.01), rgba(255, 255, 255, 0.005));
+            border: 1px solid rgba(255, 255, 255, 0.02);
+        }
+
+        .task-meta {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+            min-width: 0;
+        }
+
+        .left-stripe {
+            width: 6px;
+            border-radius: 4px;
+            margin-right: 10px;
+        }
+
+        .t-title {
+            font-weight: 700;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: 420px;
+        }
+
+        .t-sub {
+            color: var(--muted);
+            font-size: 13px;
+            margin-top: 6px;
+        }
+
+        /* right: analysis summary & list */
+        .summary {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .summary-grid {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .stat {
+            padding: 10px;
+            border-radius: 8px;
+            background: rgba(255, 255, 255, 0.01);
+            text-align: center;
+            min-width: 100px;
+        }
+
+        .stat .num {
+            font-weight: 800;
+            font-size: 18px;
+        }
+
+        .analysis-list {
+            max-height: 560px;
+            overflow: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            padding-right: 6px;
+        }
+
+        .conflict-card,
+        .risk-card {
+            display: flex;
+            gap: 12px;
+            align-items: flex-start;
+            padding: 12px;
+            border-radius: 10px;
+            border-left: 4px solid;
+            background: linear-gradient(180deg, rgba(255, 255, 255, 0.01), rgba(255, 255, 255, 0.005));
+        }
+
+        .conflict-card {
+            border-left-color: var(--warn);
+        }
+
+        .risk-card {
+            border-left-color: var(--danger);
+        }
+
+        .card-left {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .card-title {
+            font-weight: 700;
+            margin-bottom: 6px;
+        }
+
+        .card-desc {
+            color: var(--muted);
+            font-size: 13px;
+            white-space: pre-line;
+        }
+
+        .card-right {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            align-items: flex-end;
+        }
+
+        .muted-small {
+            color: var(--muted);
+            font-size: 13px;
+        }
+
+        .apply-inline {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+
+        /* modal placed at body center to avoid clipping (fix for 'alttan çıkıyor' issue) */
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(2, 6, 23, 0.7);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 9999;
+            padding: 20px;
+        }
+
+        .modal {
+            width: 720px;
+            max-width: 100%;
+            max-height: 90vh;
+            overflow: auto;
+            background: linear-gradient(180deg, #041226, #071427);
+            padding: 18px;
+            border-radius: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.04);
+            box-shadow: 0 20px 60px rgba(2, 6, 23, 0.8);
+        }
+
+        .field {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .field label {
+            width: 120px;
+            color: var(--muted);
+            font-size: 13px;
+        }
+
+        .field input,
+        .field select,
+        .field textarea {
+            flex: 1;
+            padding: 8px 10px;
+            border-radius: 8px;
+            background: transparent;
+            border: 1px solid rgba(255, 255, 255, 0.03);
+            color: #e6eef8;
+            outline: none;
+        }
+
+        /* toast */
+        #toast {
+            position: fixed;
+            right: 20px;
+            bottom: 20px;
+            background: rgba(2, 6, 23, 0.95);
+            color: #e6eef8;
+            padding: 10px 14px;
+            border-radius: 10px;
+            display: none;
+            box-shadow: 0 10px 30px rgba(2, 6, 23, 0.6);
+            z-index: 10000;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="app">
+        <header class="top">
+            <div class="brand">
+                <div class="logo">AG</div>
+                <div>
+                    <h1>Akıllı Görev Yönetimi</h1>
+                    <div class="muted-small">Analiz — tek butonla uygula, toplu uygulama ve daha iyi modal</div>
+                </div>
+            </div>
+
+            <div class="controls">
+                <button id="openAdd" class="btn ghost">Yeni Görev</button>
+                <button id="analyzeBtn" class="btn">Analiz Et</button>
+                <button id="applyAllBtn" class="btn success">Tüm Önerileri Uygula</button>
+            </div>
+        </header>
+
+        <div class="layout">
+            <main class="panel">
+                <h3 style="margin:0 0 8px 0">Görevler</h3>
+                <div id="taskList" class="task-list"></div>
+            </main>
+
+            <aside class="summary panel">
+                <div style="display:flex;justify-content:space-between;align-items:center">
+                    <div>
+                        <div style="font-weight:700">Analiz Özeti</div>
+                        <div class="muted-small">Hızlı bakış</div>
+                    </div>
+                    <div class="muted-small">Kullanıcı: demo</div>
+                </div>
+
+                <div class="summary-grid">
+                    <div class="stat">
+                        <div class="num" id="riskCount">0</div>
+                        <div class="muted-small">Risk</div>
+                    </div>
+                    <div class="stat">
+                        <div class="num" id="conflictCount">0</div>
+                        <div class="muted-small">Çakışma (7g)</div>
+                    </div>
+                    <div class="stat">
+                        <div class="num" id="suggestCount">0</div>
+                        <div class="muted-small">Öneri</div>
+                    </div>
+                </div>
+
+                <div id="analysisList" class="analysis-list">
+                    <div class="muted-small">Analiz için "Analiz Et"e basın.</div>
+                </div>
+            </aside>
+        </div>
+    </div>
+
+    <div id="toast"></div>
+
+    <script>
+        // --- Helpers ---
+        function el(t, c) { const e = document.createElement(t); if (c) e.className = c; return e; }
+        function prettyDate(d) { if (!d) return '-'; try { return new Date(d).toLocaleDateString('tr-TR', { day: '2-digit', month: 'short', year: 'numeric' }); } catch (e) { return d; } }
+        function toast(msg, time = 3000) { const t = document.getElementById('toast'); t.textContent = msg; t.style.display = 'block'; clearTimeout(t._to); t._to = setTimeout(() => t.style.display = 'none', time); }
+
+        let lastAnalysis = null;
+
+        // --- Tasks rendering ---
+        async function fetchTasks() {
+            try {
+                const res = await fetch('/api/tasks?user_id=1');
+                const tasks = await res.json();
+                const list = document.getElementById('taskList');
+                list.innerHTML = '';
+
+                const riskIds = new Set((lastAnalysis && lastAnalysis.risks) ? lastAnalysis.risks.map(r => r.task_id) : []);
+                const conflictIds = new Set();
+                if (lastAnalysis && lastAnalysis.conflicts) {
+                    for (const c of lastAnalysis.conflicts) if (c.task_ids) c.task_ids.forEach(id => conflictIds.add(id));
+                }
+
+                if (!tasks || tasks.length === 0) {
+                    list.innerHTML = '<div class="muted-small">Henüz görev yok. "Yeni Görev" ile ekleyin.</div>';
+                    return;
+                }
+
+                tasks.sort((a, b) => {
+                    const p = { 'high': 0, 'medium': 1, 'low': 2 };
+                    if (p[a.priority] !== p[b.priority]) return p[a.priority] - p[b.priority];
+                    return new Date(a.due_date) - new Date(b.due_date);
+                });
+
+                for (const t of tasks) {
+                    const item = el('div', 'task-item');
+                    const left = el('div', 'task-meta');
+                    const stripe = el('div', 'left-stripe');
+                    let status = 'ok';
+                    if (t.completed) { stripe.style.background = 'linear-gradient(180deg,var(--ok),#059669)'; status = 'done'; }
+                    else if (riskIds.has(t.id)) { stripe.style.background = 'linear-gradient(180deg,var(--danger),#ff6b6b)'; status = 'risk'; }
+                    else if (conflictIds.has(t.id)) { stripe.style.background = 'linear-gradient(180deg,var(--warn),#f59e0b)'; status = 'conflict'; }
+                    else { stripe.style.background = 'linear-gradient(180deg,#94a3b8,#64748b)'; }
+
+                    const meta = el('div');
+                    const title = el('div', 't-title'); title.textContent = t.title + (t.completed ? ' (Tamamlandı)' : '');
+                    const sub = el('div', 't-sub'); sub.textContent = `${t.estimated_hours}h · Teslim: ${prettyDate(t.due_date)}${t.prerequisite_ids && t.prerequisite_ids.length ? ' · Bağımlılıklar: ' + t.prerequisite_ids.join(', ') : ''}`;
+                    meta.appendChild(title); meta.appendChild(sub);
+                    left.appendChild(stripe); left.appendChild(meta);
+
+                    const right = el('div');
+                    right.style.display = 'flex'; right.style.alignItems = 'center'; right.style.gap = '8px';
+                    const statusChip = el('div', 'chip'); statusChip.textContent = status === 'risk' ? 'Risk' : (status === 'conflict' ? 'Çakışma' : (status === 'done' ? 'Tamamlandı' : 'Uygun'));
+                    if (status === 'risk') statusChip.style.borderLeft = '4px solid var(--danger)';
+                    else if (status === 'conflict') statusChip.style.borderLeft = '4px solid var(--warn)';
+                    else if (status === 'done') statusChip.style.borderLeft = '4px solid var(--ok)';
+
+                    const complete = el('button', 'btn ghost'); complete.textContent = t.completed ? 'Geri Al' : 'Tamamla';
+                    complete.onclick = async () => {
+                        const cur = await fetch(`/api/tasks/${t.id}`).then(r => r.json());
+                        cur.completed = !cur.completed;
+                        await fetch(`/api/tasks/${t.id}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(cur) });
+                        // after update, immediately re-run analysis and refresh UI so status updates
+                        await runAnalysis();
+                    };
+
+                    const edit = el('button', 'btn ghost'); edit.textContent = 'Düzenle';
+                    edit.onclick = () => openTaskModal(t);
+
+                    right.appendChild(statusChip);
+                    right.appendChild(complete);
+                    right.appendChild(edit);
+
+                    item.appendChild(left);
+                    item.appendChild(right);
+                    list.appendChild(item);
+                }
+            } catch (err) {
+                console.error(err);
+                document.getElementById('taskList').innerHTML = '<div class="muted-small">Görevler alınırken hata oluştu.</div>';
+            }
+        }
+
+        // --- Analysis call & rendering ---
+        async function runAnalysis() {
+            const out = document.getElementById('analysisList');
+            out.innerHTML = '<div class="muted-small">Analiz yapılıyor…</div>';
+            try {
+                const res = await fetch('/api/analysis', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ user_id: 1 }) });
+                const data = await res.json();
+                lastAnalysis = data;
+                renderAnalysis(data);
+                await fetchTasks();
+                return data;
+            } catch (err) {
+                console.error(err);
+                out.innerHTML = '<div class="muted-small">Analiz sırasında hata oluştu.</div>';
+                return null;
+            }
+        }
+
+        function renderAnalysis(a) {
+            document.getElementById('riskCount').textContent = (a.risks || []).length;
+            document.getElementById('conflictCount').textContent = (a.conflicts || []).length;
+            document.getElementById('suggestCount').textContent = (a.suggestions || []).length;
+
+            const out = document.getElementById('analysisList');
+            out.innerHTML = '';
+
+            if (a.conflicts && a.conflicts.length) {
+                for (const c of a.conflicts) {
+                    const cc = el('div', 'conflict-card');
+                    const left = el('div', 'card-left');
+                    const title = el('div', 'card-title'); title.textContent = 'Çakışma tespit edildi';
+                    const desc = el('div', 'card-desc'); desc.innerHTML = `Toplam yüksek öncelikli yük: <strong>${c.total_estimated_hours}</strong> saat · Kapasite (7g): <strong>${c.capacity_hours_in_window}</strong> saat<br>Görevler: ${c.task_ids.join(', ')}`;
+                    left.appendChild(title); left.appendChild(desc);
+                    const right = el('div', 'card-right');
+                    const show = el('button'); show.className = 'btn'; show.textContent = 'Öneri Gör';
+                    show.onclick = () => showConflictModal(c);
+                    right.appendChild(show);
+                    cc.appendChild(left); cc.appendChild(right);
+                    out.appendChild(cc);
+                }
+            }
+
+            if (a.risks && a.risks.length) {
+                for (const r of a.risks) {
+                    const rc = el('div', 'risk-card');
+                    const left = el('div', 'card-left');
+                    const title = el('div', 'card-title'); title.textContent = `${r.title} (#${r.task_id})`;
+                    const desc = el('div', 'card-desc'); desc.innerHTML = `${r.reason}<br>Teslime kalan gün: <strong>${Math.round((r.days_until_due || 0) * 100) / 100}</strong> · Kullanılabilir saat: <strong>${r.available_hours || 0}</strong><br>Öneri tarih: <strong>${r.suggested_new_due_date || '-'}</strong>`;
+                    left.appendChild(title); left.appendChild(desc);
+
+                    const right = el('div', 'card-right');
+                    const apply = el('button'); apply.className = 'btn'; apply.textContent = 'Tarihi önerilenle güncelle';
+                    apply.onclick = async () => {
+                        if (!r.suggested_new_due_date) { toast('Önerilen tarih yok.'); return; }
+                        if (!confirm(`${r.title} için teslim tarihini ${r.suggested_new_due_date} olarak güncellemek istiyor musunuz?`)) return;
+                        // disable button immediately
+                        apply.disabled = true; apply.textContent = 'Uygulanıyor...';
+                        await applySuggestedDate(r.task_id, r.suggested_new_due_date);
+                        apply.disabled = false; apply.textContent = 'Tarihi önerilenle güncelle';
+                    };
+                    const detail = el('button'); detail.className = 'btn ghost'; detail.textContent = 'Detay';
+                    detail.onclick = () => showRiskDetailModal(r);
+
+                    right.appendChild(apply); right.appendChild(detail);
+                    rc.appendChild(left); rc.appendChild(right);
+                    out.appendChild(rc);
+                }
+            }
+
+            if (a.suggestions && a.suggestions.length) {
+                const header = el('div'); header.style.fontWeight = '700'; header.style.marginTop = '4px'; header.textContent = 'Diğer Öneriler';
+                out.appendChild(header);
+
+                for (const s of a.suggestions) {
+                    const sc = el('div'); sc.className = 'card'; sc.style.padding = '10px';
+                    sc.innerHTML = `<div style="font-weight:700">${s.type}</div><div class="muted-small">${s.suggestion}${s.task_id ? ' (Görev #' + s.task_id + ')' : ''}</div>`;
+                    const actions = el('div'); actions.style.display = 'flex'; actions.style.gap = '8px'; actions.style.marginTop = '8px';
+                    if (s.type === 'postpone' && s.task_id) {
+                        const btn = el('button'); btn.className = 'btn'; btn.textContent = '7 gün ertele';
+                        btn.onclick = async () => {
+                            if (!confirm('Bu görevi 7 gün ertelemek istediğinize emin misiniz?')) return;
+                            btn.disabled = true; btn.textContent = 'Uygulanıyor...';
+                            await postponeTaskByDays(s.task_id, 7);
+                            btn.disabled = false; btn.textContent = '7 gün ertele';
+                        };
+                        actions.appendChild(btn);
+                    } else if (s.type === 'reprioritize' && s.task_id) {
+                        const btn = el('button'); btn.className = 'btn'; btn.textContent = 'Öncelik düşür';
+                        btn.onclick = async () => {
+                            if (!confirm('Bu görevin önceliğini düşürmek istediğinize emin misiniz?')) return;
+                            btn.disabled = true; btn.textContent = 'Uygulanıyor...';
+                            await reprioritizeTask(s.task_id);
+                            btn.disabled = false; btn.textContent = 'Öncelik düşür';
+                        };
+                        actions.appendChild(btn);
+                    } else {
+                        const btn = el('button'); btn.className = 'btn ghost'; btn.textContent = 'Uygula';
+                        btn.onclick = () => alert('Bu öneri için manuel uygulama gereklidir.');
+                        actions.appendChild(btn);
+                    }
+                    sc.appendChild(actions);
+                    out.appendChild(sc);
+                }
+            }
+
+            if ((a.risks || []).length === 0 && (a.conflicts || []).length === 0) {
+                const ok = el('div', 'card'); ok.style.borderLeft = '4px solid var(--ok)'; ok.innerHTML = `<div style="font-weight:700">Kritik bir sorun bulunamadı</div><div class="muted-small">Planı koruyun; günlük kontrol önerilir.</div>`;
+                out.appendChild(ok);
+            }
+        }
+
+        // --- Suggestion apply helpers (ensure we re-run analysis & refresh immediately) ---
+        async function applySuggestedDate(taskId, isoDate) {
+            try {
+                // fetch latest
+                const t = await fetch(`/api/tasks/${taskId}`).then(r => r.json());
+                // set to end-of-day to avoid timezone/day-floor issues
+                t.due_date = isoDate + 'T23:59:59';
+                const put = await fetch(`/api/tasks/${taskId}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(t) });
+                if (!put.ok) throw new Error('Güncelleme başarısız');
+                // immediately re-run analysis and update UI
+                await runAnalysis();
+                toast(`Görev #${taskId} tarihi güncellendi.`);
+            } catch (err) {
+                console.error(err); toast('Güncelleme hatası.');
+            }
+        }
+
+        async function postponeTaskByDays(taskId, days) {
+            try {
+                const t = await fetch(`/api/tasks/${taskId}`).then(r => r.json());
+                const old = new Date(t.due_date);
+                old.setDate(old.getDate() + days);
+                const yyyy = old.getFullYear(), mm = String(old.getMonth() + 1).padStart(2, '0'), dd = String(old.getDate()).padStart(2, '0');
+                t.due_date = `${yyyy}-${mm}-${dd}T23:59:59`;
+                const put = await fetch(`/api/tasks/${taskId}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(t) });
+                if (!put.ok) throw new Error('Put failed');
+                await runAnalysis();
+                toast(`Görev #${taskId} ${days} gün ertelendi.`);
+            } catch (e) { console.error(e); toast('Erteleme başarısız.'); }
+        }
+
+        async function reprioritizeTask(taskId) {
+            try {
+                const t = await fetch(`/api/tasks/${taskId}`).then(r => r.json());
+                const map = { 'high': 'medium', 'medium': 'low', 'low': 'low' };
+                t.priority = map[t.priority] || 'medium';
+                await fetch(`/api/tasks/${taskId}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(t) });
+                await runAnalysis();
+                toast(`Görev #${taskId} öncelik değiştirildi.`);
+            } catch (e) { console.error(e); toast('Öncelik değiştirilemedi.'); }
+        }
+
+        // Apply all suggestions sequentially with feedback
+        async function applyAllSuggestions() {
+            if (!lastAnalysis) { toast('Önce Analiz Et'); return; }
+            const suggestions = lastAnalysis.suggestions || [];
+            if (suggestions.length === 0) { toast('Uygulanacak öneri yok'); return; }
+            if (!confirm('Tüm önerileri sırayla uygulamak istiyor musunuz?')) return;
+
+            // prefer date suggestions from risks
+            const dateMap = {};
+            (lastAnalysis.risks || []).forEach(r => { if (r.task_id && r.suggested_new_due_date) dateMap[r.task_id] = r.suggested_new_due_date; });
+
+            for (const s of suggestions) {
+                try {
+                    if (s.type === 'extend_deadline_or_split' && s.task_id) {
+                        const dt = dateMap[s.task_id] || extractDateFromText(s.suggestion);
+                        if (dt) await applySuggestedDate(s.task_id, dt);
+                        else await postponeTaskByDays(s.task_id, 7);
+                    } else if (s.type === 'postpone' && s.task_id) {
+                        await postponeTaskByDays(s.task_id, 7);
+                    } else if (s.type === 'reprioritize' && s.task_id) {
+                        await reprioritizeTask(s.task_id);
+                    } else {
+                        console.warn('skip suggestion', s);
+                    }
+                } catch (e) { console.error('applyAll error', e); }
+            }
+            toast('Tüm öneriler uygulandı.');
+            await runAnalysis();
+        }
+
+        function extractDateFromText(text) { if (!text) return null; const m = text.match(/\d{4}-\d{2}-\d{2}/); return m ? m[0] : null; }
+
+        // --- Modals (now appended to document.body to avoid clipping) ---
+        function showRiskDetailModal(r) {
+            const back = el('div'); back.className = 'modal-backdrop';
+            back.onclick = (e) => { if (e.target === back) document.body.removeChild(back); };
+            const box = el('div'); box.className = 'modal';
+            const h = el('div'); h.style.fontWeight = '700'; h.style.marginBottom = '8px'; h.textContent = `${r.title} (#${r.task_id})`;
+            const p = el('div'); p.className = 'muted-small'; p.style.whiteSpace = 'pre-line'; p.textContent = `Sebep: ${r.reason}\nTeslime kalan gün: ${Math.round((r.days_until_due || 0) * 100) / 100}\nMevcut kullanılabilir saat: ${r.available_hours || 0}\nÖnerilen tarih: ${r.suggested_new_due_date || '-'}`;
+            const actions = el('div'); actions.style.display = 'flex'; actions.style.justifyContent = 'flex-end'; actions.style.gap = '8px'; actions.style.marginTop = '12px';
+            const apply = el('button'); apply.className = 'btn'; apply.textContent = 'Tarihi uygula';
+            apply.onclick = async () => {
+                if (!r.suggested_new_due_date) { toast('Önerilen tarih yok'); return; }
+                if (!confirm('Uygulansın mı?')) return;
+                await applySuggestedDate(r.task_id, r.suggested_new_due_date);
+                document.body.removeChild(back);
+            };
+            const close = el('button'); close.className = 'btn ghost'; close.textContent = 'Kapat'; close.onclick = () => document.body.removeChild(back);
+            actions.appendChild(apply); actions.appendChild(close);
+            box.appendChild(h); box.appendChild(p); box.appendChild(actions);
+            back.appendChild(box); document.body.appendChild(back);
+        }
+
+        function showConflictModal(c) {
+            const back = el('div'); back.className = 'modal-backdrop';
+            back.onclick = (e) => { if (e.target === back) document.body.removeChild(back); };
+            const box = el('div'); box.className = 'modal';
+            const h = el('div'); h.style.fontWeight = '700'; h.style.marginBottom = '8px'; h.textContent = `Çakışma Ayrıntısı`;
+            const p = el('div'); p.className = 'muted-small'; p.style.whiteSpace = 'pre-line'; p.textContent = `Toplam yüksek öncelikli yük: ${c.total_estimated_hours}\nKapasite (7g): ${c.capacity_hours_in_window}\nGörevler: ${c.task_ids.join(', ')}`;
+            const actions = el('div'); actions.style.display = 'flex'; actions.style.justifyContent = 'flex-end'; actions.style.gap = '8px'; actions.style.marginTop = '12px';
+            const suggest = el('button'); suggest.className = 'btn'; suggest.textContent = 'Toplu Öneri Uygula';
+            suggest.onclick = async () => { document.body.removeChild(back); await applyAllSuggestions(); };
+            const close = el('button'); close.className = 'btn ghost'; close.textContent = 'Kapat'; close.onclick = () => document.body.removeChild(back);
+            actions.appendChild(suggest); actions.appendChild(close);
+            box.appendChild(h); box.appendChild(p); box.appendChild(actions);
+            back.appendChild(box); document.body.appendChild(back);
+        }
+
+        // Task create/edit modal
+        function openTaskModal(task = null) {
+            const back = el('div'); back.className = 'modal-backdrop';
+            back.onclick = (e) => { if (e.target === back) document.body.removeChild(back); };
+            const box = el('div'); box.className = 'modal';
+            const h = el('div'); h.style.fontWeight = '700'; h.style.marginBottom = '8px'; h.textContent = task ? 'Görev Düzenle' : 'Yeni Görev';
+
+            const fTitle = el('div', 'field'); fTitle.innerHTML = '<label>Başlık</label>'; const it = el('input'); it.value = task ? task.title : ''; fTitle.appendChild(it);
+            const fDesc = el('div', 'field'); fDesc.innerHTML = '<label>Açıklama</label>'; const idesc = el('textarea'); idesc.rows = 3; idesc.value = task ? (task.description || '') : ''; fDesc.appendChild(idesc);
+            const fEst = el('div', 'field'); fEst.innerHTML = '<label>Tahmini saat</label>'; const ie = el('input'); ie.type = 'number'; ie.step = '0.5'; ie.value = task ? task.estimated_hours : 1; fEst.appendChild(ie);
+            const fPrio = el('div', 'field'); fPrio.innerHTML = '<label>Öncelik</label>'; const ip = el('select');['low', 'medium', 'high'].forEach(p => { const o = document.createElement('option'); o.value = p; o.textContent = p.toUpperCase(); if (task && task.priority === p) o.selected = true; ip.appendChild(o); }); fPrio.appendChild(ip);
+            const fDue = el('div', 'field'); fDue.innerHTML = '<label>Son teslim</label>'; const idd = el('input'); idd.type = 'date'; idd.value = task && task.due_date ? task.due_date.split('T')[0] : ''; fDue.appendChild(idd);
+            const fPre = el('div', 'field'); fPre.innerHTML = '<label>Bağımlılıklar</label>'; const sel = el('select'); sel.multiple = true; sel.style.height = '100px'; fPre.appendChild(sel);
+
+            box.appendChild(h); box.appendChild(fTitle); box.appendChild(fDesc); box.appendChild(fEst); box.appendChild(fPrio); box.appendChild(fDue); box.appendChild(fPre);
+
+            // load options
+            (async () => {
+                const tasks = await fetch('/api/tasks?user_id=1').then(r => r.json());
+                sel.innerHTML = '';
+                for (const t of tasks) {
+                    if (task && t.id === task.id) continue;
+                    const o = document.createElement('option'); o.value = t.id; o.textContent = `#${t.id} - ${t.title}`;
+                    if (task && task.prerequisite_ids && task.prerequisite_ids.includes(t.id)) o.selected = true;
+                    sel.appendChild(o);
+                }
+            })();
+
+            const actions = el('div'); actions.style.display = 'flex'; actions.style.justifyContent = 'flex-end'; actions.style.gap = '8px'; actions.style.marginTop = '10px';
+            const cancel = el('button'); cancel.className = 'btn ghost'; cancel.textContent = 'Vazgeç'; cancel.onclick = () => document.body.removeChild(back);
+            const save = el('button'); save.className = 'btn'; save.textContent = task ? 'Güncelle' : 'Oluştur';
+            save.onclick = async () => {
+                if (!it.value.trim()) { alert('Başlık gerekli'); return; }
+                if (!idd.value) { alert('Teslim tarihi gerekli'); return; }
+                const payload = {
+                    user_id: 1,
+                    title: it.value.trim(),
+                    description: idesc.value.trim(),
+                    estimated_hours: parseFloat(ie.value) || 1,
+                    priority: ip.value,
+                    due_date: idd.value,
+                    prerequisite_ids: Array.from(sel.selectedOptions).map(o => parseInt(o.value))
+                };
+                try {
+                    if (task) {
+                        const merged = Object.assign({}, task, payload);
+                        await fetch(`/api/tasks/${task.id}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(merged) });
+                    } else {
+                        const res = await fetch('/api/tasks', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+                        if (!res.ok) { const txt = await res.text(); throw new Error(txt || 'Oluşturma başarısız'); }
+                        const created = await res.json();
+                        if (payload.prerequisite_ids && payload.prerequisite_ids.length) {
+                            created.prerequisite_ids = payload.prerequisite_ids;
+                            await fetch(`/api/tasks/${created.id}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(created) });
+                        }
+                    }
+                    document.body.removeChild(back);
+                    await runAnalysis();
+                } catch (err) { console.error(err); alert('Kaydetme hatası'); }
+            };
+            actions.appendChild(cancel); actions.appendChild(save);
+            box.appendChild(actions);
+            back.appendChild(box); document.body.appendChild(back);
+        }
+
+        // --- Buttons ---
+        document.getElementById('analyzeBtn').addEventListener('click', runAnalysis);
+        document.getElementById('openAdd').addEventListener('click', () => openTaskModal(null));
+        document.getElementById('applyAllBtn').addEventListener('click', async () => {
+            if (!lastAnalysis) { toast('Önce Analiz Et'); return; }
+            if (!confirm('Tüm önerileri uygulamak istiyor musunuz?')) return;
+            await applyAllSuggestions();
+        });
+
+        // initial load
+        (async () => { await fetchTasks(); })();
+
+        // expose function to window for debugging
+        window.runAnalysis = runAnalysis;
+        window.fetchTasks = fetchTasks;
+    </script>
+</body>
+
+</html>
